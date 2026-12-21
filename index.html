@@ -176,7 +176,6 @@ h1{font-size:clamp(34px,5vw,50px);line-height:1.05;font-weight:700;margin:0 0 10
 
 /* ---- details ---- */
 #tip{position:absolute;z-index:35;width:min(420px,calc(100vw - 32px));background:var(--panel);border:1px solid var(--rule);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.22);padding:14px 16px 16px}
-#tip:not(.pin){pointer-events:none}
 .crumb{font-size:13px;color:var(--hue);font-weight:500}
 .th{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .th h3{margin:2px 0 0;font-size:26px;line-height:1.1;font-weight:700}
@@ -817,15 +816,23 @@ function openConnect(){$('cerr').textContent='';$('tok').value='';$('dRepo').tex
 
 /* ---------- events ---------- */
 let ht=null,lt=null;
+/* Hover previews stay open while the pointer travels to them: the floating card waits before closing and
+   stays while the pointer is on it; the dock keeps the last block that was hovered long enough. */
+const inPanel=el=>!!(el&&el.closest&&el.closest('#tip,#dock'));
+const hideSoon=ms=>{clearTimeout(lt);lt=setTimeout(()=>{if(tip.matches(':hover'))return;hov=null;showDetails()},ms)};
 document.addEventListener('mouseover',e=>{
-  if(!canHover)return;const h=e.target.closest('[data-h]');if(!h)return;
-  clearTimeout(lt);const id=h.dataset.h;if(id===hov)return;
-  clearTimeout(ht);ht=setTimeout(()=>{hov=id;showDetails()},mode==='dock'?60:380);
+  if(!canHover)return;
+  if(inPanel(e.target)){clearTimeout(lt);clearTimeout(ht);return}
+  const h=e.target.closest('[data-h]');if(!h)return;
+  clearTimeout(lt);const id=h.dataset.h;if(id===hov){clearTimeout(ht);return}
+  clearTimeout(ht);ht=setTimeout(()=>{hov=id;showDetails()},mode==='dock'?220:320);
 });
 document.addEventListener('mouseout',e=>{
-  if(!canHover)return;const h=e.target.closest('[data-h]');if(!h)return;
-  if(e.relatedTarget&&h.contains(e.relatedTarget))return;
-  clearTimeout(ht);lt=setTimeout(()=>{hov=null;showDetails()},mode==='dock'?500:140);
+  if(!canHover)return;const to=e.relatedTarget;
+  if(e.target.closest&&e.target.closest('#tip')){if(!inPanel(to)&&mode==='float'&&!(to&&to.closest&&to.closest(`[data-h="${hov}"]`)))hideSoon(250);return}
+  const h=e.target.closest('[data-h]');if(!h||(to&&h.contains(to)))return;
+  clearTimeout(ht);
+  if(mode==='float'&&!inPanel(to))hideSoon(400);
 });
 document.addEventListener('click',e=>{
   const t=e.target;let m;
@@ -872,7 +879,7 @@ $('cform').addEventListener('submit',async e=>{
   $('cgo').disabled=false;
 });
 addEventListener('resize',()=>{fitStage();if(!tip.hidden)showDetails()});
-addEventListener('scroll',()=>{if(!tip.hidden&&!sel){hov=null;showDetails()}},{passive:true});
+addEventListener('scroll',()=>{if(!tip.hidden&&!sel&&!tip.matches(':hover')){hov=null;showDetails()}},{passive:true});
 world.addEventListener('scroll',()=>{if(!tip.hidden){tipId=null;showDetails()}},true);
 
 try{if(innerWidth<760&&!localStorage.getItem(KEY))filter='0'}catch(e){}
