@@ -1,4 +1,13 @@
 {
   "version": 1,
-  "files": {}
+  "files": {
+    "spdc-crystal": [
+      {
+        "name": "HCP-NLCRYSTAL.pdf",
+        "path": "datasheets/spdc-crystal/HCP-NLCRYSTAL.pdf",
+        "size": 8194263,
+        "added": "2026-12-21"
+      }
+    ]
+  }
 }
